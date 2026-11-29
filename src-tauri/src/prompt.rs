@@ -18,7 +18,8 @@ pub fn system_for(mode: &str, scope: &str, local: bool) -> String {
     let core = cut("", "MODE interview:");
     let (rules, tags) = match mode {
         "interview" => (cut("MODE interview:", "MODE rehearse"), format!("Tag formats (use them exactly, never inside code fences):\n{}", cut("<draft section=\"Exact section title\">", "Outside tags"))),
-        "rehearse" => (cut("MODE rehearse", "MODE review:"), format!("Tag formats (use them exactly, never inside code fences):\n{}{}", cut("<grade value=\"1-5\">One line", "<diagram title="), cut("<draft section=\"Exact section title\">", "Outside tags"))),
+        "lead" => (cut("MODE lead", "MODE review:"), format!("Tag formats (use them exactly, never inside code fences):\n{}{}", cut("<brief ask=", "<type name="), cut("<draft section=\"Exact section title\">", "Outside tags"))),
+        "rehearse" => (cut("MODE rehearse", "MODE lead"), format!("Tag formats (use them exactly, never inside code fences):\n{}{}", cut("<grade value=\"1-5\">One line", "<diagram title="), cut("<draft section=\"Exact section title\">", "Outside tags"))),
         _ => (cut("MODE review:", "Tag formats"), cut("Tag formats", "----- THE GUIDE")),
     };
     let scope_note = if scope == "section" || scope == "changed" { "\nOnly the current section's text is in <document>; the other sections exist (their titles are listed, marked omitted) but were not sent. Do not call them empty or missing, and do not quote them.\n" } else { "" };
@@ -119,6 +120,8 @@ mod tests {
     fn system_prompt_per_mode() {
         let i = system_for("interview", "section", true);
         let r = system_for("review", "document", false);
+        let l = system_for("lead", "document", false);
+        assert!(l.contains("MODE lead") && l.contains("<brief ask=") && l.contains("<draft section=") && !l.contains("MODE review") && !l.contains("<score dimension"));
         assert!(i.contains("MODE interview") && !i.contains("MODE review") && i.contains("<draft section=") && !i.contains("<score dimension"));
         assert!(r.contains("MODE review") && !r.contains("MODE interview") && r.contains("<score dimension") && r.contains("## 1. Decide who it is for"));
         assert!(i.contains("marked omitted") && !r.contains("marked omitted"));

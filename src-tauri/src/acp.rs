@@ -499,3 +499,39 @@ mod prompts {
         assert!(reply.contains("THESIS BLOCKED") || reply.contains("<draft section=\""), "thesis should end in a draft, or be blocked");
     }
 }
+
+#[cfg(test)]
+mod lead {
+    use crate::prompt;
+    use serde_json::json;
+    fn turn(history: Vec<serde_json::Value>, brief_ask: &str, ctx: &str) -> String {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let script = root.join("agent/node_modules/@agentclientprotocol/claude-agent-acp/dist/index.js");
+        let workdir = std::env::temp_dir().join("docu-coach-test"); std::fs::create_dir_all(&workdir).unwrap();
+        let node = std::env::var("DOCU_COACH_NODE").unwrap_or_else(|_| "node".into());
+        let acp = super::Acp::start(node.as_ref(), &[script.to_string_lossy().to_string()], &workdir).unwrap();
+        let body = json!({"mode": "lead", "scope": "document", "current": "Context and problem", "title": "Rate limiter", "notes": "",
+            "brief": {"ask": brief_ask}, "audience": if brief_ask.is_empty() { "" } else { "the platform team lead" },
+            "template": {"name": "Design doc", "sections": [{"title": "Context and problem", "hint": "What is broken?", "checks": "numbers"}, {"title": "Proposed design", "hint": "How?", "checks": "flow"}]},
+            "sections": [{"title": "Context and problem", "text": ctx}, {"title": "Proposed design", "text": ""}], "history": history});
+        let mut reply = String::new();
+        acp.ask(&prompt::system_for("lead", "document", false), &prompt::build(&body), &[], &super::RunConfig { claude: true, model: "claude-opus-5-5".into(), ..Default::default() }, |t| reply.push_str(t)).unwrap();
+        println!("----- lead\n{reply}\n");
+        reply
+    }
+    /// `cargo test lead -- --ignored --nocapture`: a new document starts with a brief question; a spoken answer becomes a draft in the writer's words.
+    #[test] #[ignore]
+    fn lead_asks_then_writes_only_what_was_said() {
+        let q1 = turn(vec![json!({"role": "user", "content": "Lead me through this document. Ask me your first question."})], "", "");
+        assert!(q1.contains('?') && !q1.contains("<draft"), "first turn is a question, no draft");
+        assert!(q1.split_whitespace().count() < 90, "short");
+        let answer = "um so basically the payments api gets really slow at month end like p99 goes from 200 milliseconds to two seconds and its because three clients out of 240 send most of the traffic";
+        let r = turn(vec![json!({"role": "user", "content": "What is broken today?"}), json!({"role": "assistant", "content": "What is broken today? One number if you have one."}), json!({"role": "user", "content": answer})], "approve a per-client rate limiter", "");
+        assert!(r.contains("<draft section=\"Context and problem\""), "the answer should land in the section");
+        let d = r.split("<draft").nth(1).unwrap().split("</draft>").next().unwrap().to_lowercase();
+        assert!(d.contains("200") && d.contains("240") && d.contains("three clients"), "keeps the facts: {d}");
+        assert!(!d.contains("um ") && !d.contains("basically") && !d.contains(" like "), "fillers removed: {d}");
+        for invented in ["redis", "token bucket", "incident", "$", "sla"] { assert!(!d.contains(invented), "must not invent: {invented}"); }
+        assert!(r.split("</draft>").nth(1).map(|t| t.contains('?')).unwrap_or(false), "asks the next question after the draft");
+    }
+}

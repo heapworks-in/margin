@@ -275,6 +275,27 @@
     window.__selftestLive = false;
   });
 
+  await step('lead mode: the coach asks, answers become text', async () => {
+    const mainId = state.id;
+    await createDoc('Led document', 'design');
+    ok('a new empty document offers to be led', /Let the coach lead/.test(document.querySelector('#saved').textContent));
+    leadVoice = false;
+    startLead(); await wait(1200);
+    ok('first question asked', /about, in one sentence/.test(state.chat[state.chat.length - 1].content));
+    await send('it is about a rate limiter for the payments api', { tier: 'deep', scope: 'document', lead: true });
+    ok('brief filled from the answers', state.brief.ask === 'approve a per-client rate limiter' && state.audience === 'the platform team lead' && $('#aud-audience').value === 'the platform team lead');
+    setCurrent('Context and problem');
+    await send('so um the payments api get slow at month end because three clients send most of the traffic', { tier: 'deep', scope: 'document', lead: true });
+    ok('spoken answer became section text, cleaned and in my words', /The payments api get slow at month end because three clients send most of the traffic\./.test(sectionText('Context and problem')), sectionText('Context and problem').slice(0, 90));
+    ok('next question follows', /Who is affected/.test(state.chat[state.chat.length - 1].content));
+    ok('lead bar shows the voice toggle', !!document.querySelector('#actions .lead-voice'));
+    ok('typed answers in lead mode are lead turns', ($('#input').value = 'two of the clients are banks', $('#ask').requestSubmit(), true));
+    await wait(1500);
+    ok('typed answer appended too', /two of the clients are banks/i.test(sectionText('Context and problem')));
+    setMode('review');
+    await openDoc(mainId);
+  });
+
   await step('review packet and outcome', async () => {
     const pk = reviewPacket();
     ok('packet has brief, checks, rubric, claims and the document', ['## Brief', '## Ship checks', '## Panel rubric', '## Claims and sources', '## Context and problem'].every(h => pk.includes(h)));

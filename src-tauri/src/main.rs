@@ -320,6 +320,18 @@ async fn assist(app: AppHandle, kind: String, text: String) -> Result<String, St
     }).await.map_err(|e| e.to_string())?
 }
 
+/// Read a question aloud with the system voice; a new call replaces the previous one. Empty text just stops.
+static SPEAKER: std::sync::OnceLock<std::sync::Mutex<Option<std::process::Child>>> = std::sync::OnceLock::new();
+#[tauri::command]
+fn speak(text: String) {
+    let cell = SPEAKER.get_or_init(|| std::sync::Mutex::new(None));
+    let mut slot = cell.lock().unwrap();
+    if let Some(mut c) = slot.take() { let _ = c.kill(); }
+    let t = text.trim();
+    if t.is_empty() { return; }
+    *slot = Command::new("say").args(["-r", "190", t]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().ok();
+}
+
 /// Pre-warm the local model(s) in use: load them and cache the shared prompt prefix. Fire-and-forget.
 #[tauri::command]
 async fn warm(app: AppHandle) {
@@ -850,7 +862,7 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(Coach::default())
-        .invoke_handler(tauri::generate_handler![ask, save_markdown, extract_pdf, ws_info, ws_use, ws_forget, reveal, docs_list, doc_create, doc_load, doc_save, doc_delete, asset_save, diagrams_list, diagram_save, diagram_load, diagram_delete, files_list, file_add, file_read, file_delete, library_load, library_save, confluence_fetch, confluence_comments, settings_get, settings_set, agents_discover, agent_models, read_files, warm, whisper_info, transcribe, assist, style_get, style_set, workspace_digest, templates_get, templates_set, feedback_get, feedback_set, doc_snapshot, history_list, history_read, confluence_publish])
+        .invoke_handler(tauri::generate_handler![ask, save_markdown, extract_pdf, ws_info, ws_use, ws_forget, reveal, docs_list, doc_create, doc_load, doc_save, doc_delete, asset_save, diagrams_list, diagram_save, diagram_load, diagram_delete, files_list, file_add, file_read, file_delete, library_load, library_save, confluence_fetch, confluence_comments, settings_get, settings_set, agents_discover, agent_models, read_files, warm, whisper_info, transcribe, assist, speak, style_get, style_set, workspace_digest, templates_get, templates_set, feedback_get, feedback_set, doc_snapshot, history_list, history_read, confluence_publish])
         .run(tauri::generate_context!())
         .expect("error while running Margin");
 }
