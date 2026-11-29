@@ -96,8 +96,10 @@
   await step('context files', async () => {
     await addFiles([new File(['spec text'], 'spec.txt', { type: 'text/plain' }), new File([new Uint8Array([137, 80, 78, 71])], 'shot.png', { type: 'image/png' })]);
     ok('text and image attached', state.attachments.length === 2 && state.attachments.every(a => !a.error), JSON.stringify(state.attachments.map(a => a.error || 'ok')));
-    document.querySelector('#chips .chip button').click();
-    ok('chip removed', state.attachments.length === 1 && document.querySelectorAll('#chips .chip').length === 1);
+    showView('context'); await wait(400);
+    document.querySelector('#ctxpage .ctx-chips .chip:not(.pinned) button').click(); await wait(300);
+    ok('chip removed', state.attachments.length === 1 && document.querySelectorAll('#ctxpage .ctx-chips .chip:not(.pinned)').length === 1);
+    showView('doc');
     const p = payload({ tier: 'quick', scope: 'section' });
     ok('section scope sends one section', p.sections.filter(s => s.text).length === 1);
     ok('quick turn sends no files', p.attachments.length === 0);
@@ -308,8 +310,9 @@
     const p = payload({ tier: 'deep', scope: 'document' });
     ok('pinned file travels with the document', p.attachments.some(a => a.name === 'spec-project.md' && /Retry-After/.test(a.text)));
     ok('quick turns still carry no files', payload({ tier: 'quick', scope: 'section' }).attachments.length === 0);
-    renderContext(); await wait(300);
-    ok('+ Context shows the pin as project-wide', /With every document/.test(document.querySelector('#chips').textContent));
+    showView('context'); await wait(400);
+    ok('Context tab shows the pin on this document as project-wide', !!document.querySelector('#ctxpage .chip.pinned'));
+    showView('doc');
     contextMeta.files['spec-project.md'].pinned = false; await saveContextMeta();
     ok('unpinned file no longer travels', !payload({ tier: 'deep', scope: 'document' }).attachments.some(a => a.name === 'spec-project.md'));
     newProject(); const nm = document.querySelector('#import input'); nm.value = 'Selftest project'; [...document.querySelectorAll('#import button')].find(b => b.textContent === 'Create project').click(); await wait(600);

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Margin</title>
 <link href="vendor/fonts/fonts.css" rel="stylesheet">
-<script src="vendor/editor.js?v=75"></script>
+<script src="vendor/editor.js?v=76"></script>
 <style>
 :root{
   color-scheme:dark;
@@ -32,7 +32,7 @@ button:disabled{opacity:.45;cursor:default}
 ::-webkit-scrollbar-track{background:transparent}
 
 /* ---------- header ---------- */
-.bar{height:48px;flex:none;display:flex;align-items:center;gap:8px;padding:0 14px 0 86px;background:var(--paper);border-bottom:1px solid var(--line);-webkit-user-select:none;user-select:none}
+.bar{height:48px;flex:none;display:flex;align-items:center;gap:8px;padding:0 14px 0 86px;white-space:nowrap;min-width:0;overflow:hidden;background:var(--paper);border-bottom:1px solid var(--line);-webkit-user-select:none;user-select:none}
 .brand{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:var(--ink);letter-spacing:-.01em}
 .brand i{width:10px;height:10px;border-radius:3px;background:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);display:inline-block}
 .crumb{color:var(--faint);margin:0 2px}
@@ -177,7 +177,13 @@ button:disabled{opacity:.45;cursor:default}
 /* fully local: no link out to the public library site */
 .excalidraw .library-menu-browse-button,.excalidraw a[href*="libraries.excalidraw.com"],.excalidraw a[href*="excalidraw.com"]{display:none!important}
 
-.ws-crumb{color:var(--ink-2);padding:4px 6px}
+.ws-crumb{color:var(--ink-2);padding:4px 6px;max-width:160px;overflow:hidden;text-overflow:ellipsis}
+#review-all{white-space:nowrap}
+#review-all .short{display:none}
+@media (max-width:1180px){.ws-crumb,.ws-crumb+.crumb{display:none}}
+@media (max-width:1060px){#review-all .long{display:none}#review-all .short{display:inline}.views button[data-view=guide],.views button[data-view=help]{display:none}.views button .n{display:none}}
+@media (max-width:1000px){.saved{display:none!important}}
+@media (max-width:900px){.pick,.pick+.crumb,.brand+.crumb,#focus-btn,#settings-btn{display:none}.bar{padding-left:78px}.status{white-space:nowrap;overflow:hidden}.status .sb-right,.status>*:last-child{flex:none}}
 .lib-head{align-items:center}
 .lib-head .path{color:var(--faint);font:12px var(--mono)}
 .lib-head .right{margin-left:auto;display:flex;gap:6px;align-items:center}
@@ -417,6 +423,13 @@ mark.c-mark.active{box-shadow:0 0 0 2px var(--accent-soft);filter:saturate(1.4)}
 .mic.on{background:#3F1F27;border-color:var(--fact);color:var(--fact);animation:pulse 1.2s ease-in-out infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 4px #FF7B8633}}
 @media (prefers-reduced-motion:reduce){.mic.on{animation:none}}
+.ctx-h2{font:600 15px var(--ui);color:var(--ink);margin:22px 0 10px}
+.ctx-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
+.chip.pinned{border-style:dashed}
+.ctx-ticks{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:13px;margin:0 0 8px}
+.ctx-ticks-l{color:var(--muted)}
+.ctx-tick{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.ctx-note{font-size:12.5px;color:var(--muted);margin:0 0 6px}
 .ctx-table{display:flex;flex-direction:column;gap:2px;font-size:13.5px}
 .ctx-head,.ctx-row{display:grid;grid-template-columns:minmax(0,2fr) 60px 70px 80px 110px minmax(0,2fr) 28px;gap:10px;align-items:center;padding:8px 10px;border-radius:8px}
 .ctx-head{color:var(--muted);font-size:12px;border-bottom:1px solid var(--line);border-radius:0}
@@ -587,13 +600,7 @@ html[data-demo] *,html[data-demo] *::before,html[data-demo] *::after{transition:
   <span class="spacer" data-tauri-drag-region></span>
   <span class="saved" id="saved"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><circle cx="6" cy="6" r="5.5" stroke="currentColor"/><path d="M3.5 6.2l1.8 1.8 3.2-3.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>Changes saved</span>
   <button type="button" class="tool" id="focus-btn" title="Hide the coach and the bars (⌘\)">Focus</button>
-  <details class="dd" id="context">
-    <summary class="tool" id="context-btn">+ Context</summary>
-    <div class="dd-menu ctx">
-      <div class="context-head"><h3>Context files</h3><label>+ Add files<input type="file" id="files" multiple accept=".txt,.md,.markdown,.csv,.json,.yaml,.yml,.toml,.log,.xml,.html,.pdf,image/*,text/*,.js,.ts,.py,.rs,.go,.java,.rb,.sh,.sql"></label></div>
-      <div class="chips" id="chips"></div>
-    </div>
-  </details>
+  <label class="hidden-input" hidden><input type="file" id="files" multiple></label>
   <form id="findbar" class="findbar" hidden autocomplete="off">
     <input type="text" id="find-q" placeholder="Find in document" aria-label="Find">
     <span class="count" id="find-count"></span>
@@ -613,7 +620,7 @@ html[data-demo] *,html[data-demo] *::before,html[data-demo] *::after{transition:
       <button type="button" id="outcome-btn">Record the real review…</button>
     </div>
   </details>
-  <button type="button" class="btn primary" id="review-all">Review document</button>
+  <button type="button" class="btn primary" id="review-all"><span class="long">Review document</span><span class="short">Review</span></button>
   <button type="button" class="tool" id="new">New</button>
   <button type="button" class="tool" id="settings-btn" title="Settings">⚙</button>
 </header>
@@ -1085,7 +1092,7 @@ function renderMeta() {
   const cur = state.current, sec = all.find(x => x.title === cur), st = sec ? sectionStatus(cur, sec.words) : (cur === NOTES ? null : 'empty');
   const failing = cur && state.checks[cur] ? Object.values(state.checks[cur]).filter(v => v.status !== 'pass').length : 0;
   $('#dock-line').innerHTML = cur ? `<b>${esc(cur)}</b>${st ? ' · ' + STATUS_LABEL[st] : ''}${failing ? ` · ${failing} check${failing === 1 ? '' : 's'} to fix` : ''}` : '';
-  $('#context-btn').textContent = state.attachments.filter(a => !a.error).length ? `+ Context (${state.attachments.filter(a => !a.error).length})` : '+ Context';
+  updateCtxBadge();
   const nn = words(state.notes); $('#notes-n').textContent = nn ? nn : '';
   const foot = $('#toc .toc-foot'); if (foot) foot.textContent = n ? `${n.toLocaleString()} ${n === 1 ? 'word' : 'words'} · ${mins} min read` : 'Nothing written yet';
 }
@@ -1567,14 +1574,16 @@ async function addProjectFiles(files) { for (const f of files) { if (f.size > 25
 async function renderContextPage() {
   const box = $('#ctxpage'); box.replaceChildren();
   let info = null; try { info = await store.ws.info(); } catch {}
-  box.append(el('h1', { className: 'notes-head', textContent: 'Project context' }), el('p', { className: 'notes-sub', textContent: `Files the coach may read${info ? ` for ${info.name}` : ''}: specs, tickets, dashboards as CSV, screenshots, PDFs, earlier documents. Pin a file and it travels with every document in the project; otherwise tick it per document under + Context. Nothing leaves this Mac except what you send to the coach you chose.` }));
+  box.append(el('h1', { className: 'notes-head', textContent: 'Context' }), el('p', { className: 'notes-sub', textContent: `What the coach may read${info ? ` in ${info.name}` : ''}: specs, tickets, dashboards as CSV, screenshots, PDFs, earlier documents. Pin a project file and it goes with every document; tick it to use it for one document; attach a file to one document only.` }));
+  let files = []; try { files = await store.files.list(); } catch {}
+  if (state.id) await renderDocContext(box, files);
+  box.append(el('h2', { className: 'ctx-h2', textContent: 'Project files' }));
   const row = el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px' });
   const add = el('button', { type: 'button', className: 'btn primary', textContent: 'Add files…' }); add.onclick = async () => { const fs = await pickFiles({ multiple: true, extensions: CTX_EXTS }); if (fs.length) await addProjectFiles(fs); };
   const addDir = el('button', { type: 'button', className: 'btn', textContent: 'Add a folder…' }); addDir.onclick = async () => { if (!inApp) return flashStatus('Folders work in the app.'); const dir = await window.__TAURI__.dialog.open({ directory: true, multiple: false }); if (!dir) return; const paths = await store.dirFiles(dir, CTX_EXTS); if (!paths.length) return flashStatus('No usable files in that folder.'); const added = await store.files.addPaths(paths); flashStatus(`${added.length} file${added.length === 1 ? '' : 's'} added.`); renderContextPage(); };
   const imp = el('button', { type: 'button', className: 'btn', textContent: 'Import documents from a folder…' }); imp.onclick = async () => { if (!inApp) return flashStatus('Folders work in the app.'); const dir = await window.__TAURI__.dialog.open({ directory: true, multiple: false }); if (!dir) return; const paths = await store.dirFiles(dir, ['md', 'markdown', 'txt', 'docx']); if (!paths.length) return flashStatus('No .md, .txt or .docx files in that folder.'); const read = await window.__TAURI__.core.invoke('read_files', { paths }); let n = 0; for (const r of read) { if (r.error) continue; const bytes = Uint8Array.from(atob(r.data), c => c.charCodeAt(0)); await importFile(new File([bytes], r.name, { type: MIME[(r.name.split('.').pop() || '').toLowerCase()] || '' }), state.templateId); n++; } flashStatus(`${n} document${n === 1 ? '' : 's'} imported.`); showView('library'); };
   const fin = el('button', { type: 'button', className: 'btn', textContent: 'Open the folder' }); fin.onclick = () => store.reveal(null, 'files');
   row.append(add, addDir, imp); if (inApp) row.append(fin); box.append(row);
-  let files = []; try { files = await store.files.list(); } catch {}
   let docs = []; try { docs = await store.list(); } catch {}
   if (!files.length) { box.append(el('div', { className: 'lib-empty', textContent: 'No files yet. Add the spec, the ticket, the dashboard export, the incident report: whatever a reviewer would want you to have read.' })); return; }
   const table = el('div', { className: 'ctx-table' });
@@ -1584,7 +1593,7 @@ async function renderContextPage() {
     const used = docs.filter(d => (d.attachments || []).includes(f.name)).length;
     const r = el('div', { className: 'ctx-row' });
     const name = el('button', { type: 'button', className: 'link', textContent: f.name, title: 'Preview' }); name.onclick = async () => { const t = await projectFileText(f.name); const mm = $('#import'); mm.replaceChildren(); const b = el('div', { className: 'box wide' }); b.append(el('h2', { textContent: f.name }), el('pre', { className: 'diff', textContent: t ? t.slice(0, 20000) : (KIND_OF(f.name) === 'image' ? 'An image; the coach sees it as a picture.' : 'No text could be extracted.') })); const foot = el('div', { className: 'foot' }); const c = el('button', { type: 'button', className: 'btn', textContent: 'Close' }); c.onclick = () => { mm.hidden = true; }; foot.append(c); b.append(foot); mm.append(b); mm.hidden = false; };
-    const pin = el('input', { type: 'checkbox', checked: !!m.pinned, title: 'Send with every document' }); pin.onchange = async () => { m.pinned = pin.checked; if (pin.checked) await projectFileText(f.name); await saveContextMeta(); renderContext(); };
+    const pin = el('input', { type: 'checkbox', checked: !!m.pinned, title: 'Send with every document' }); pin.onchange = async () => { m.pinned = pin.checked; if (pin.checked) await projectFileText(f.name); await saveContextMeta(); renderContextPage(); };
     const note = el('input', { type: 'text', value: m.note || '', placeholder: 'what this is, for you and the coach' }); note.onchange = async () => { m.note = note.value.trim(); await saveContextMeta(); };
     const x = el('button', { type: 'button', className: 'x', textContent: '×', title: 'Remove from the project' }); x.onclick = async () => { if (x.dataset.armed) { await store.files.remove(f.name); delete contextMeta.files[f.name]; delete projectText[f.name]; await saveContextMeta(); renderContextPage(); } else { x.dataset.armed = '1'; x.textContent = 'Remove?'; setTimeout(() => { x.dataset.armed = ''; x.textContent = '×'; }, 2500); } };
     r.append(name, el('span', { textContent: KIND_OF(f.name) }), el('span', { textContent: fmtSize(f.size) }), el('span', { textContent: used ? `${used} doc${used === 1 ? '' : 's'}` : '—' }), pin, note, x);
@@ -2847,41 +2856,37 @@ async function addFiles(files) {
   renderContext();
 }
 const readAs = (f, how) => new Promise((res, rej) => { const r = new FileReader(); r.onerror = () => rej(new Error('Could not read the file.')); r.onload = () => res(how === 'base64' ? String(r.result).split(',')[1] : String(r.result)); how === 'base64' ? r.readAsDataURL(f) : r.readAsText(f); });
-function renderContext() {
-  const box = $('#chips'); box.replaceChildren();
-  renderMeta();
+function renderContext() { renderMeta(); updateCtxBadge(); if (!$('#ctxpage').hidden) renderContextPage(); }
+/** The "This document" part of the Context tab: its own files, and the project files ticked for it. */
+async function renderDocContext(box, files) {
   const pinned = Object.entries(contextMeta.files || {}).filter(([, v]) => v.pinned).map(([n]) => n);
-  if (pinned.length) {
-    box.append(el('div', { className: 'ctx-ws', textContent: 'With every document in this project' }));
-    for (const n of pinned) { const r = el('div', { className: 'frow' }); r.append(el('span', { className: 'nm', textContent: n }), el('small', { textContent: projectText[n] ? words(projectText[n]) + ' words' : 'pinned' })); box.append(r); }
-  }
-  const own = el('div', { className: 'ctx-ws', textContent: pinned.length ? 'Only this document' : 'This document' }); box.append(own);
-  if (!state.attachments.length) box.append(el('div', { className: 'context-empty', textContent: 'Nothing yet. Tick a project file below, add files, or drop them on the document.' }));
+  box.append(el('h2', { className: 'ctx-h2', textContent: `This document: ${state.title || 'Untitled'}` }));
+  const chips = el('div', { className: 'chips ctx-chips' });
+  for (const n of pinned) { const c = el('span', { className: 'chip pinned', title: 'Pinned: goes with every document in the project' }); c.append(el('span', { className: 'nm', textContent: n }), el('small', { textContent: 'project' })); chips.append(c); }
   for (const a of state.attachments) {
     const missingImage = a.kind === 'image' && !images[a.id];
     const chip = el('span', { className: 'chip' + (a.error || missingImage ? ' bad' : ''), title: a.error || (missingImage ? 'Image not kept after restart; add it again.' : a.note || (a.text ? words(a.text) + ' words' : '')) });
     chip.append(el('span', { className: 'nm', textContent: a.name }), el('small', { textContent: a.error ? 'failed' : missingImage ? 'missing' : a.kind === 'image' ? 'image' : fmtSize(a.size) }));
     const x = el('button', { type: 'button', textContent: '×', title: 'Remove from this document' });
-    x.onclick = () => { state.attachments = state.attachments.filter(b => b !== a); delete images[a.id]; save(); renderContext(); };
-    chip.append(x); box.append(chip);
+    x.onclick = () => { state.attachments = state.attachments.filter(b => b !== a); delete images[a.id]; save(); renderContextPage(); };
+    chip.append(x); chips.append(chip);
   }
-  store.files.list().then(files => {
-    const others = files.filter(f => !pinned.includes(f.name));
-    if (others.length) {
-      box.append(el('div', { className: 'ctx-ws', textContent: 'Project files' }));
-      for (const f of others) {
-        const r = el('label', { className: 'frow pick' });
-        const cb = el('input', { type: 'checkbox', checked: state.attachments.some(a => a.name === f.name) });
-        cb.onchange = async () => { if (cb.checked) await attachWorkspaceFile(f.name); else { state.attachments = state.attachments.filter(a => a.name !== f.name); save(); renderContext(); } };
-        r.append(cb, el('span', { className: 'nm', textContent: f.name }), el('small', { textContent: fmtSize(f.size) })); box.append(r);
-      }
+  const addOwn = el('button', { type: 'button', className: 'btn', textContent: 'Attach files to this document only…' }); addOwn.onclick = async () => { const fs = await pickFiles({ multiple: true }); if (fs.length) await addFiles(fs); renderContextPage(); };
+  chips.append(addOwn); box.append(chips);
+  const others = files.filter(f => !pinned.includes(f.name));
+  if (others.length) {
+    const row = el('div', { className: 'ctx-ticks' }); row.append(el('span', { className: 'ctx-ticks-l', textContent: 'From the project, for this document:' }));
+    for (const f of others) {
+      const l = el('label', { className: 'ctx-tick' }); const cb = el('input', { type: 'checkbox', checked: state.attachments.some(a => a.name === f.name) });
+      cb.onchange = async () => { if (cb.checked) await attachWorkspaceFile(f.name); else { state.attachments = state.attachments.filter(a => a.name !== f.name); save(); } renderContextPage(); };
+      l.append(cb, el('span', { textContent: f.name })); row.append(l);
     }
-    const manage = el('button', { type: 'button', className: 'btn', textContent: files.length ? 'Manage project context…' : 'Add project context…' }); manage.onclick = () => { $('#context').open = false; showView('context'); };
-    box.append(el('div', { className: 'ctx-ws' }), manage);
-  }).catch(() => {});
+    box.append(row);
+  }
+  box.append(el('p', { className: 'note ctx-note', textContent: 'Files go to the coach only with the turns that need them: fact checks, whole-document reviews, or when you name the file. Drop files on the document to attach them to it.' }));
 }
 $('#files').onchange = e => { addFiles([...e.target.files]); e.target.value = ''; };
-if (inApp) $('#files').closest('label').onclick = e => { e.preventDefault(); pickFiles().then(fs => fs.length && addFiles(fs)); };
+
 const desk = $('#desk');
 desk.addEventListener('dragover', e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); desk.classList.add('drop'); } });
 desk.addEventListener('dragleave', () => desk.classList.remove('drop'));
@@ -2928,8 +2933,8 @@ function renderAll() { sel.value = state.templateId; syncPaper(); renderOutline(
 $('#thread-hide').onclick = () => setThread(false);
 $('#thread-show').onclick = () => setThread(true);
 $('#focus-btn').onclick = () => setFocus(!state.focus);
-document.addEventListener('mousedown', e => { for (const d of [$('#export'), $('#context')]) if (d.open && !d.contains(e.target)) d.open = false; });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('#export').open = false; $('#context').open = false; } });
+document.addEventListener('mousedown', e => { for (const d of [$('#export')]) if (d.open && !d.contains(e.target)) d.open = false; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('#export').open = false; } });
 document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === '\\') { e.preventDefault(); setFocus(!state.focus); } });
 buildPaper();
 /* ---------- demo scenes (browser build only; used for the site's screenshots): ?demo=review|panel|rehearse|thesis|diagram|library|settings ---------- */

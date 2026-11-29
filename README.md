@@ -37,7 +37,7 @@ A private writing coach for technical documents, as a macOS desktop app. You wri
   - Markdown shortcuts as you type (`## `, `- `, `[ ] `, ```` ``` ````, `> `, `**bold**`), and pasted Markdown becomes blocks
   - keyboard: `⌘⇧↑/↓` move block, `⌘D` duplicate, `⌘⇧⌫` delete, `⌘⌥0-9` turn into, `Esc` select block then `↑/↓`, `⌘K` link
   - select text for a toolbar: turn into, bold, italic, underline, strike, code, link
-- No side panels: the coach is a chat bar at the bottom (the conversation folds up above it and shows the current section's status), a Word-style status bar at the very bottom carries the insights (page, words, reading time, sections written and ready, open notes, last review, Lessons), and context files live under **+ Context** in the top bar or by dropping files onto the document. `⌘\` hides the coach and the bars. Select any sentence and press *✦ Ask coach* to send just that part.
+- No side panels: the coach is a chat bar at the bottom (the conversation folds up above it and shows the current section's status), a Word-style status bar at the very bottom carries the insights (page, words, reading time, sections written and ready, open notes, last review, Lessons), and context files live in the **Context** tab or arrive by dropping files onto the document. `⌘\` hides the coach and the bars. Select any sentence and press *✦ Ask coach* to send just that part.
 - Click a draft to put it into your doc (with undo). *Export* copies Markdown or saves a `.md` file to Downloads.
 
 **Site and manual:** https://heapworks-in.github.io/margin (the same manual is in the app under *Help*). Local-model tuning: [docs/local-models.md](docs/local-models.md).
@@ -79,7 +79,7 @@ Images and diagrams are saved under the document's `assets/` folder and referenc
 ## Settings (⚙ in the header)
 
 - **Default data folder**: which workspace the app opens with.
-- **Projects**: *New project…* creates the whole folder structure from a name; a **Context** tab manages the project's files (add files or folders, pin for every document, notes, previews) and *+ Context* ticks files per document.
+- **Projects**: *New project…* creates the whole folder structure from a name; a **Context** tab manages the project's files (add files or folders, pin for every document, notes, previews) with per-document ticks and attachments in the same place.
 - **Lead me (⌥L)**: when you are stuck, the coach asks one question at a time (aloud if you like), you answer by voice, and your answers become the document in your own words; it never writes content you did not say.
 - **Write fast**: ⌥D dictation through whisper.cpp on your Mac, cleaned into prose by the quick coach; live English fixes underlined in the paragraph you pause on.
 - **Quick and deep coach**: conversational turns can go to a fast or free coach (a local model, Haiku) while reviews, the panel, the reader and rehearsals stay on the main one; each turn sends only the section and history it needs.
