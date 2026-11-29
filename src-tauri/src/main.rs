@@ -110,7 +110,7 @@ fn settings(app: &AppHandle) -> serde_json::Value {
     let mut s = cfg["settings"].clone();
     if !s.is_object() { s = serde_json::json!({}); }
     let defaults = serde_json::json!({
-        "agent": "claude", "command": "", "args": "", "localUrl": "http://localhost:11434", "quickAgent": "", "quickModel": "", "liveFix": true, "cleanDictation": true, "whisperModel": "",
+        "agent": "claude", "command": "", "args": "", "localUrl": "http://localhost:11434", "quickAgent": "", "quickModel": "", "liveFix": true, "cleanDictation": true, "whisperModel": "", "projectsRoot": "",
         "model": "claude-opus-5-5", "effort": "medium", "skills": [], "useMySettings": false
     });
     for (k, v) in defaults.as_object().unwrap() { if s.get(k).is_none() { s[k] = v.clone(); } }
@@ -388,8 +388,12 @@ fn write_config(app: &AppHandle, v: &serde_json::Value) -> Result<(), String> {
 /// Makes sure a folder is a workspace: subfolders plus workspace.json. Old flat layouts
 /// (document folders directly inside) are moved into documents/.
 fn init_workspace(dir: &Path) -> Result<(), String> {
-    for sub in ["documents", "diagrams", "files"] {
+    for sub in ["documents", "diagrams", "files", "exports"] {
         std::fs::create_dir_all(dir.join(sub)).map_err(|e| format!("Cannot create {}: {e}", dir.join(sub).display()))?;
+    }
+    let readme = dir.join("README.md");
+    if !readme.exists() {
+        let _ = std::fs::write(&readme, "# Margin project\n\nThis folder is a Margin project. Everything in it is plain files you can read, back up or put in git.\n\n- `documents/` one folder per document: `document.json` (the source of truth), `document.md` (a readable copy), `assets/` (images, diagrams), `history/` (a snapshot after every review)\n- `files/` the project's context: specs, tickets, data, screenshots, PDFs. Pinned files go to the coach with every document; others can be attached per document\n- `diagrams/` Excalidraw drawings shared by every document, and the local shape library\n- `exports/` review packets and Markdown exports you save here\n- `style.md` the house style rules the coach applies; `templates.json` your own document types; `feedback.md` what real reviewers cared about; `context.json` notes and pins for the files above\n");
     }
     for entry in std::fs::read_dir(dir).map_err(|e| e.to_string())?.flatten() {
         let p = entry.path();
@@ -450,6 +454,68 @@ fn ws_info(app: AppHandle) -> Result<serde_json::Value, String> {
     if !list.contains(&cur_s) { list.insert(0, cur_s.clone()); cfg["workspaces"] = serde_json::json!(list); cfg["current"] = serde_json::json!(cur_s); write_config(&app, &cfg)?; }
     let known: Vec<serde_json::Value> = list.iter().map(|p| serde_json::json!({ "path": p, "name": ws_name(Path::new(p)), "exists": Path::new(p).exists() })).collect();
     Ok(serde_json::json!({ "path": cur_s, "name": ws_name(&cur), "workspaces": known }))
+}
+
+/// Where new projects go: Settings → projectsRoot, else ~/Documents/Margin.
+fn projects_root(app: &AppHandle) -> Result<PathBuf, String> {
+    let s = settings(app);
+    if let Some(p) = s["projectsRoot"].as_str().filter(|p| !p.trim().is_empty()) { return Ok(PathBuf::from(p.trim())); }
+    Ok(app.path().document_dir().map_err(|e| e.to_string())?.join("Margin"))
+}
+/// New project from a name alone: the folder and its structure are created under the projects root.
+#[tauri::command]
+fn ws_create(app: AppHandle, name: String) -> Result<serde_json::Value, String> {
+    let name = name.trim();
+    if name.is_empty() { return Err("Give the project a name.".into()); }
+    let safe: String = name.chars().map(|c| if c.is_alphanumeric() || c == ' ' || c == '-' || c == '_' { c } else { '-' }).collect::<String>().trim().to_string();
+    let dir = projects_root(&app)?.join(&safe);
+    std::fs::create_dir_all(&dir).map_err(|e| format!("Cannot create {}: {e}", dir.display()))?;
+    ws_use(app, dir.display().to_string(), Some(name.to_string()))
+}
+/// Files under a folder (recursive, four levels, no hidden or vendor folders) with one of the extensions.
+#[tauri::command]
+fn dir_files(path: String, exts: Vec<String>) -> Result<Vec<String>, String> {
+    fn walk(dir: &Path, depth: u32, exts: &[String], out: &mut Vec<String>) {
+        if depth > 4 || out.len() > 400 { return; }
+        let Ok(rd) = std::fs::read_dir(dir) else { return };
+        let mut entries: Vec<_> = rd.flatten().collect();
+        entries.sort_by_key(|e| e.file_name());
+        for e in entries {
+            let p = e.path(); let name = e.file_name().to_string_lossy().to_string();
+            if name.starts_with('.') || name == "node_modules" || name == "target" || name == "__pycache__" { continue; }
+            if p.is_dir() { walk(&p, depth + 1, exts, out); continue; }
+            let ext = p.extension().map(|x| x.to_string_lossy().to_lowercase()).unwrap_or_default();
+            if exts.iter().any(|x| *x == ext) { if let Ok(m) = std::fs::metadata(&p) { if m.len() <= 25 * 1024 * 1024 { out.push(p.display().to_string()); } } }
+        }
+    }
+    let root = PathBuf::from(path.trim());
+    if !root.is_dir() { return Err("That is not a folder.".into()); }
+    let mut out = vec![]; walk(&root, 0, &exts, &mut out); Ok(out)
+}
+/// Copies files into the project's files/ folder (clashing names get a suffix). Returns the stored names.
+#[tauri::command]
+fn files_add_paths(app: AppHandle, paths: Vec<String>) -> Result<Vec<String>, String> {
+    let dir = workspace(&app)?.join("files");
+    let mut out = vec![];
+    for p in paths {
+        let src = PathBuf::from(&p);
+        let Some(name) = src.file_name().map(|n| n.to_string_lossy().to_string()) else { continue };
+        let (stem, ext) = match name.rfind('.') { Some(i) => (name[..i].to_string(), name[i..].to_string()), None => (name.clone(), String::new()) };
+        let mut target = dir.join(&name); let mut n = 2;
+        while target.exists() { target = dir.join(format!("{stem}-{n}{ext}")); n += 1; }
+        if std::fs::copy(&src, &target).is_ok() { out.push(target.file_name().unwrap().to_string_lossy().to_string()); }
+    }
+    Ok(out)
+}
+/// Notes and pins for the project's context files (context.json).
+#[tauri::command]
+fn context_get(app: AppHandle) -> Result<serde_json::Value, String> {
+    let text = std::fs::read_to_string(workspace(&app)?.join("context.json")).unwrap_or_else(|_| "{}".into());
+    Ok(serde_json::from_str(&text).unwrap_or_else(|_| serde_json::json!({})))
+}
+#[tauri::command]
+fn context_set(app: AppHandle, value: serde_json::Value) -> Result<(), String> {
+    std::fs::write(workspace(&app)?.join("context.json"), serde_json::to_string_pretty(&value).map_err(|e| e.to_string())?).map_err(|e| e.to_string())
 }
 
 /// Adds (creating if needed) a workspace folder and switches to it.
@@ -862,7 +928,7 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(Coach::default())
-        .invoke_handler(tauri::generate_handler![ask, save_markdown, extract_pdf, ws_info, ws_use, ws_forget, reveal, docs_list, doc_create, doc_load, doc_save, doc_delete, asset_save, diagrams_list, diagram_save, diagram_load, diagram_delete, files_list, file_add, file_read, file_delete, library_load, library_save, confluence_fetch, confluence_comments, settings_get, settings_set, agents_discover, agent_models, read_files, warm, whisper_info, transcribe, assist, speak, style_get, style_set, workspace_digest, templates_get, templates_set, feedback_get, feedback_set, doc_snapshot, history_list, history_read, confluence_publish])
+        .invoke_handler(tauri::generate_handler![ask, save_markdown, extract_pdf, ws_info, ws_use, ws_create, ws_forget, dir_files, files_add_paths, context_get, context_set, reveal, docs_list, doc_create, doc_load, doc_save, doc_delete, asset_save, diagrams_list, diagram_save, diagram_load, diagram_delete, files_list, file_add, file_read, file_delete, library_load, library_save, confluence_fetch, confluence_comments, settings_get, settings_set, agents_discover, agent_models, read_files, warm, whisper_info, transcribe, assist, speak, style_get, style_set, workspace_digest, templates_get, templates_set, feedback_get, feedback_set, doc_snapshot, history_list, history_read, confluence_publish])
         .run(tauri::generate_context!())
         .expect("error while running Margin");
 }
@@ -923,5 +989,30 @@ mod workspace_tests {
         super::init_workspace(&dir).unwrap();
         assert!(dir.join("documents/old-doc/document.json").exists());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod project_tests {
+    /// A project folder gets the whole structure and a README; a folder scan finds nested files of the wanted kinds only.
+    #[test]
+    fn project_structure_and_folder_scan() {
+        let root = std::env::temp_dir().join(format!("margin-project-{}", super::now_ms()));
+        std::fs::create_dir_all(&root).unwrap();
+        super::init_workspace(&root).unwrap();
+        for sub in ["documents", "diagrams", "files", "exports"] { assert!(root.join(sub).is_dir(), "{sub} created"); }
+        assert!(std::fs::read_to_string(root.join("README.md")).unwrap().contains("files/"));
+        assert!(root.join("workspace.json").exists());
+        std::fs::create_dir_all(root.join("src/deep/node_modules")).unwrap();
+        std::fs::write(root.join("src/spec.md"), "# spec").unwrap();
+        std::fs::write(root.join("src/deep/data.csv"), "a,b").unwrap();
+        std::fs::write(root.join("src/deep/node_modules/x.md"), "vendor").unwrap();
+        std::fs::write(root.join("src/.hidden.md"), "hidden").unwrap();
+        std::fs::write(root.join("src/app.bin"), "binary").unwrap();
+        let found = super::dir_files(root.join("src").display().to_string(), vec!["md".into(), "csv".into()]).unwrap();
+        let mut names: Vec<String> = found.iter().map(|p| p.rsplit('/').next().unwrap().to_string()).collect(); names.sort();
+        assert_eq!(names, vec!["data.csv".to_string(), "spec.md".to_string()], "{names:?}");
+        assert!(super::dir_files(root.join("nope").display().to_string(), vec![]).is_err());
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

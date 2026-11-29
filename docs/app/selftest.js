@@ -296,6 +296,28 @@
     await openDoc(mainId);
   });
 
+  await step('projects and project context', async () => {
+    const mainId = state.id;
+    await store.files.add('spec-project.md', btoa('# Spec\n\nThe limiter answers 429 with Retry-After.'));
+    showView('context'); await wait(400);
+    ok('context tab lists project files', [...document.querySelectorAll('#ctxpage .ctx-row .link')].some(b => b.textContent === 'spec-project.md'));
+    const row = [...document.querySelectorAll('#ctxpage .ctx-row')].find(r => r.querySelector('.link').textContent === 'spec-project.md');
+    const pin = row.querySelector('input[type=checkbox]'); pin.checked = true; pin.dispatchEvent(new Event('change')); await wait(300);
+    ok('pinned file remembered', !!(contextMeta.files['spec-project.md'] && contextMeta.files['spec-project.md'].pinned));
+    showView('doc');
+    const p = payload({ tier: 'deep', scope: 'document' });
+    ok('pinned file travels with the document', p.attachments.some(a => a.name === 'spec-project.md' && /Retry-After/.test(a.text)));
+    ok('quick turns still carry no files', payload({ tier: 'quick', scope: 'section' }).attachments.length === 0);
+    renderContext(); await wait(300);
+    ok('+ Context shows the pin as project-wide', /With every document/.test(document.querySelector('#chips').textContent));
+    contextMeta.files['spec-project.md'].pinned = false; await saveContextMeta();
+    ok('unpinned file no longer travels', !payload({ tier: 'deep', scope: 'document' }).attachments.some(a => a.name === 'spec-project.md'));
+    newProject(); const nm = document.querySelector('#import input'); nm.value = 'Selftest project'; [...document.querySelectorAll('#import button')].find(b => b.textContent === 'Create project').click(); await wait(600);
+    ok('new project opens its library', !document.querySelector('#library').hidden && /Selftest project/.test(document.querySelector('#library').textContent));
+    await store.files.remove('spec-project.md');
+    await openDoc(mainId);
+  });
+
   await step('review packet and outcome', async () => {
     const pk = reviewPacket();
     ok('packet has brief, checks, rubric, claims and the document', ['## Brief', '## Ship checks', '## Panel rubric', '## Claims and sources', '## Context and problem'].every(h => pk.includes(h)));

@@ -81,9 +81,11 @@ Put the cursor in a section and press **Review this section**. Notes appear as u
 
 Every quote the coach makes is checked against your text. A note that quotes words not in the document is sent back once for correction and dropped if it still does not match. You see "Checked quotes against the text" under each review.
 
-## 9. Add context
+## 9. Projects and context
 
-**+ Context** (top bar) opens a file dialog (or drop files onto the document) to attach what the coach should know: specs, tickets, dashboards exported as CSV, PDFs, screenshots. Files in the workspace's `files/` folder can be attached to any document. Attachments go to the coach with every message; they are never shown to anyone else.
+A **project** is a folder with everything in it. **New project…** in the Library asks for a name and creates `~/Documents/Margin/<Name>/` with `documents/`, `diagrams/`, `files/`, `exports/`, a README that explains the layout, and room for `style.md`, `templates.json` and `feedback.md`. **Open a folder…** adopts an existing folder; the switcher in the Library moves between projects. Plain files throughout: back them up or put them in git.
+
+The **Context** tab is the project's reading list for the coach: specs, tickets, dashboards exported as CSV, PDFs, screenshots, earlier documents. **Add files…**, **Add a folder…** (recursive), or drop files onto the tab. Each file shows its kind, size, which documents use it, and a note. **Every document** (the pin) sends the file with every document in the project; otherwise tick it for one document under **+ Context** in the top bar. **Import documents from a folder…** turns a folder of .md/.docx into project documents. Attachments go only to the coach you chose, with the turns that need them (fact checks, whole-document reviews, or when you name the file).
 
 ## 10. Diagrams and images
 

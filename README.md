@@ -79,6 +79,7 @@ Images and diagrams are saved under the document's `assets/` folder and referenc
 ## Settings (⚙ in the header)
 
 - **Default data folder**: which workspace the app opens with.
+- **Projects**: *New project…* creates the whole folder structure from a name; a **Context** tab manages the project's files (add files or folders, pin for every document, notes, previews) and *+ Context* ticks files per document.
 - **Lead me (⌥L)**: when you are stuck, the coach asks one question at a time (aloud if you like), you answer by voice, and your answers become the document in your own words; it never writes content you did not say.
 - **Write fast**: ⌥D dictation through whisper.cpp on your Mac, cleaned into prose by the quick coach; live English fixes underlined in the paragraph you pause on.
 - **Quick and deep coach**: conversational turns can go to a fast or free coach (a local model, Haiku) while reviews, the panel, the reader and rehearsals stay on the main one; each turn sends only the section and history it needs.
