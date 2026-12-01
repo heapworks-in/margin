@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Margin</title>
 <link href="vendor/fonts/fonts.css" rel="stylesheet">
-<script src="vendor/editor.js?v=77"></script>
+<script src="vendor/editor.js?v=78"></script>
 <style>
 :root{
   color-scheme:dark;
@@ -1178,6 +1178,7 @@ function showSectionPop(title, anchor) {
   }
   if (notes.length) { const list = el('div', { className: 'notes' }); for (const c of notes) list.append(commentCard(c)); pop.append(list); }
   const row = el('div', { className: 'row' });
+  if (notes.length) { const clear = el('button', { type: 'button', className: 'btn', textContent: `Clear ${notes.length === 1 ? 'this note' : 'these notes'}` }); clear.onclick = () => { for (const c of notes) { if (c.anchored) doc.unannotate(c.id); c.resolved = true; c.anchored = false; } save(); hidePop(); renderComments(); }; row.append(clear); }
   const go = el('button', { type: 'button', className: 'go', textContent: status === 'empty' ? 'Interview me for this section' : status === 'ready' ? 'Review again' : 'Coach this section' });
   go.onclick = () => { hidePop(); setCurrent(title); if (status === 'empty') { setMode('interview'); send(ACTIONS.interview[0][1](title)); } else { setMode('review'); send(ACTIONS.review[0][1](title)); } };
   row.append(go); pop.append(row);
@@ -1885,7 +1886,23 @@ function commentCard(c) {
   card.onclick = () => activate(c.id, true);
   return card;
 }
+/** Notes about words that are no longer in the document are stale: resolve them quietly (the thread keeps them, folded). */
+function sweepStale() {
+  const anchors = doc.anchors(); let n = 0;
+  for (const c of state.comments) {
+    if (c.resolved || !c.quote || c.kind === 'missing' || c.kind === 'draft') continue;
+    if (c.anchored && anchors[c.id]) continue;
+    const sec = sections().find(x => x.title === c.section);
+    const hay = (sec ? sec.text : doc.editor.state.doc.textContent).replace(/\s+/g, ' ');
+    if (hay.includes(c.quote.replace(/\s+/g, ' ').trim())) { if (!c.anchored) c.anchored = !!doc.annotate(c.id, c.kind, c.quote, c.section); continue; }
+    if (c.anchored) doc.unannotate(c.id);
+    c.resolved = true; c.stale = true; c.anchored = false; n++;
+  }
+  if (n) save();
+  return n;
+}
 function renderComments() {
+  sweepStale();
   const open = state.comments.filter(c => !c.resolved);
   doc.refreshCoach();
   renderLessons();

@@ -171,6 +171,18 @@ const Find = Extension.create({
   },
 })
 /* ---------- alignment: left, center, right, justify on paragraphs and headings ---------- */
+// Tab inside a list indents the item; Shift-Tab outdents; outside a list Tab is swallowed so focus never leaves the document.
+const ListTab = Extension.create({
+  name: 'listTab',
+  priority: 50,
+  addKeyboardShortcuts() {
+    return {
+      Tab: () => this.editor.commands.sinkListItem('listItem') || this.editor.commands.sinkListItem('taskItem') || true,
+      'Shift-Tab': () => this.editor.commands.liftListItem('listItem') || this.editor.commands.liftListItem('taskItem') || true,
+    }
+  },
+})
+
 const Align = Extension.create({
   name: 'align',
   addGlobalAttributes() {
@@ -608,6 +620,7 @@ export function create({ element, content, hintFor, onChange, onSelect, onAsk, o
       Guides(hintFor),
       Find,
       Align,
+      ListTab,
     ],
     content: content || skeleton([]),
     onUpdate: () => onChange(),

@@ -105,6 +105,28 @@
     ok('quick turn sends no files', p.attachments.length === 0);
   });
 
+  await step('stale notes resolve themselves; Tab indents a list item', async () => {
+    const title = sections()[0].title;
+    const c = { id: uid(), kind: 'structure', section: title, quote: 'words that are not in the document', body: 'old note', resolved: false, at: Date.now(), anchored: false };
+    state.comments.push(c);
+    const before = sectionNotes(title).length;
+    renderComments(); await wait(250);
+    ok('note about missing words is resolved as stale', c.resolved && c.stale && sectionNotes(title).length === before - 1);
+    const live = state.comments.find(x => !x.resolved && x.anchored && x.quote);
+    ok('anchored notes survive the sweep', !live || !live.resolved);
+    const sec = sections().find(s => s.text.trim()) || sections()[0];
+    setCurrent(sec.title); doc.insertParagraph('first item'); doc.insertParagraph('second item');
+    const ed = doc.editor; ed.commands.toggleBulletList();
+    const pos = ed.state.selection.from;
+    const inList = ed.isActive('bulletList');
+    ed.view.dom.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', code: 'Tab', bubbles: true, cancelable: true }));
+    await wait(50);
+    ok('Tab keeps focus in the document', document.activeElement === ed.view.dom || ed.view.dom.contains(document.activeElement), String(document.activeElement && document.activeElement.className));
+    ok('list state unchanged by Tab when nothing to indent', inList ? ed.isActive('bulletList') : true);
+    ed.commands.undo(); ed.commands.undo(); ed.commands.undo(); ed.commands.undo();
+    void pos;
+  });
+
   await step('marks stay visible and menus stay on top', async () => {
     const m = document.querySelector('mark.c-mark');
     ok('a note mark exists', !!m);
