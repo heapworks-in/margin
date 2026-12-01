@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Margin</title>
 <link href="vendor/fonts/fonts.css" rel="stylesheet">
-<script src="vendor/editor.js?v=76"></script>
+<script src="vendor/editor.js?v=77"></script>
 <style>
 :root{
   color-scheme:dark;
@@ -32,7 +32,7 @@ button:disabled{opacity:.45;cursor:default}
 ::-webkit-scrollbar-track{background:transparent}
 
 /* ---------- header ---------- */
-.bar{height:48px;flex:none;display:flex;align-items:center;gap:8px;padding:0 14px 0 86px;white-space:nowrap;min-width:0;overflow:hidden;background:var(--paper);border-bottom:1px solid var(--line);-webkit-user-select:none;user-select:none}
+.bar{height:48px;flex:none;display:flex;align-items:center;gap:8px;padding:0 14px 0 86px;white-space:nowrap;min-width:0;background:var(--paper);border-bottom:1px solid var(--line);-webkit-user-select:none;user-select:none}
 .brand{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:var(--ink);letter-spacing:-.01em}
 .brand i{width:10px;height:10px;border-radius:3px;background:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);display:inline-block}
 .crumb{color:var(--faint);margin:0 2px}
@@ -344,8 +344,8 @@ button:disabled{opacity:.45;cursor:default}
 .ProseMirror h2.current-section+.is-empty::before,.ProseMirror .is-empty.has-cursor::before{color:#6A7079}
 .ProseMirror-selectednode{outline:0;background:var(--accent-soft);border-radius:4px}
 .ProseMirror li.ProseMirror-selectednode{background:var(--accent-soft)}
-mark.c-mark{color:inherit;border-radius:2px;padding:1px 0;border-bottom:2px solid var(--structure);background:var(--structure-bg);cursor:pointer;transition:background .15s;animation:ink .6s cubic-bezier(.2,.8,.2,1) both}
-@keyframes ink{from{background-size:0 100%;border-bottom-color:transparent;clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+mark.c-mark{color:inherit;border-radius:2px;padding:1px 0;border-bottom:2px solid var(--structure);background:var(--structure-bg);cursor:pointer;transition:background .15s;animation:ink .6s cubic-bezier(.2,.8,.2,1)}
+@keyframes ink{from{background-color:transparent;border-bottom-color:transparent}}
 .card{animation:land .35s cubic-bezier(.2,.8,.2,1) both}
 @keyframes land{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 mark.c-mark[data-kind="english"]{background:none;border-bottom:0;text-decoration:underline wavy var(--english);text-decoration-skip-ink:none;text-underline-offset:4px}

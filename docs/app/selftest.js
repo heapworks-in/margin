@@ -105,6 +105,14 @@
     ok('quick turn sends no files', p.attachments.length === 0);
   });
 
+  await step('marks stay visible and menus stay on top', async () => {
+    const m = document.querySelector('mark.c-mark');
+    ok('a note mark exists', !!m);
+    const cs = m && getComputedStyle(m);
+    ok('mark is not clipped or hidden', !!cs && (cs.clipPath === 'none' || !/inset/.test(cs.clipPath)) && cs.visibility === 'visible' && cs.opacity !== '0');
+    ok('top bar does not clip its dropdowns', getComputedStyle(document.querySelector('.bar')).overflow !== 'hidden');
+  });
+
   await step('settings', async () => {
     await renderSettings();
     const h2 = [...document.querySelectorAll('#settings h2')].map(x => x.textContent);
